@@ -355,12 +355,28 @@ func sendRequest(client *http.Client, reqURL string, body []byte, contentType, a
 	return resp, bodyBytes, nil
 }
 
+// APIError is a response of the platform's other than a 200.
+type APIError struct {
+	Status  int
+	URL     string
+	Message string
+	// Code names the failure, on the routes that send one, e.g. "replaced".
+	Code string
+}
+
+func (e *APIError) Error() string {
+	return fmt.Sprintf("received an http response %d from %s: %s", e.Status, e.URL, e.Message)
+}
+
 // responseError describes a non-200 response with the platform's description
 // and context, and with --verbose its stack trace. The platform's journal
 // nests them in an "error" object (SAMJournalApiErrorResponse in its OpenAPI
 // document); older platforms put them at the top level, and authentication
 // failures come from Django REST Framework as "detail". A body that isn't
 // json (e.g. a proxy's html error page) is quoted, shortened.
+//
+// It is an *APIError, so that a command that goes on after a failure can tell
+// which one it was.
 func responseError(status int, url string, body []byte, verbose bool) error {
 	var result map[string]interface{}
 	if err := json.Unmarshal(body, &result); err != nil {
@@ -368,12 +384,17 @@ func responseError(status int, url string, body []byte, verbose bool) error {
 		if len(snippet) > 200 {
 			snippet = snippet[:200] + "..."
 		}
-		return fmt.Errorf("received an http response %d from %s: %s", status, url, snippet)
+		return &APIError{Status: status, URL: url, Message: snippet}
 	}
 	if nested, ok := result["error"].(map[string]interface{}); ok {
 		result = nested
 	}
+	code, _ := result["code"].(string)
 	description, ok := result["description"]
+	if !ok {
+		// the App Builder routes answer {"error": "<text>", "code": "<code>"}.
+		description, ok = result["error"].(string)
+	}
 	if !ok {
 		if description, ok = result["detail"]; !ok {
 			description = "unknown error"
@@ -393,5 +414,5 @@ func responseError(status int, url string, body []byte, verbose bool) error {
 		}
 		message += fmt.Sprintf("\nStack trace: %v", stackTrace)
 	}
-	return fmt.Errorf("received an http response %d from %s: %s", status, url, message)
+	return &APIError{Status: status, URL: url, Message: message, Code: code}
 }

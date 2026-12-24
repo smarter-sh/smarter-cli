@@ -14,6 +14,7 @@ Each verb (ADR-001) has its own route, its own output (`get` prints a table, `de
 - Each resource verb is a package under `cmd/`: `get`, `describe`, `delete`, `deploy`, `undeploy`, `logs`, `manifest`, `jsonschema` (the `json-schema` verb), and `chat`, which prompts an LLMClient. Each has the same two files:
   - `<verb>.go`: the verb's `*cobra.Command`, an `APIRequest(kind, kwargs)` that builds its route and calls `cmd.APIRequest`, and its `ConsoleOutput`.
   - `resources.go`: its `legacySpecs`, and an `init()` that registers them and the specs generated from `cmd.ResourceKinds`.
+- `app` is a package too: its one command, `connect`, isn't a request but a session ([ADR-023](023-app-connect.md)).
 - `main.go` imports each verb package for its side effects (`_ "github.com/smarter-sh/smarter-cli/cmd/get"`), so their `init()` functions attach the verbs to `cmd.RootCmd`.
 
 ## Alternatives Considered

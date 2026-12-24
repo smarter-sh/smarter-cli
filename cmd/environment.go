@@ -145,3 +145,9 @@ func maxRetries() int {
 	}
 	return DefaultMaxRetries
 }
+
+// RequestTimeout returns how long a request may take, for a command whose
+// requests are answered late on purpose, e.g. app connect.
+func RequestTimeout() time.Duration {
+	return requestTimeout()
+}

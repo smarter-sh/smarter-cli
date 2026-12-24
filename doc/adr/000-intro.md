@@ -43,3 +43,4 @@ See: [Michael Nygard's ADRs](https://cognitect.com/blog/2011/11/15/documenting-a
 - [ADR-018: One Package per Verb](018-package-per-verb.md)
 - [ADR-019: Go Version](019-go-version.md)
 - [ADR-022: A Pinned Copy of the Platform's OpenAPI Document](022-pinned-openapi.md)
+- [ADR-023: Connecting a Folder to App Builder](023-app-connect.md)

@@ -150,8 +150,33 @@ func commandArgs(t *testing.T, path string) []string {
 		return []string{"--llmclient", "example", "--prompt", "hello"}
 	case "smarter chat config":
 		return []string{"--llmclient", "example"}
+	case "smarter app connect":
+		return []string{"--project", "example"}
 	}
 	return nil
+}
+
+// answerAppConnect answers the routes of app connect, which runs until Ctrl-C:
+// the first request for something to do gets a file to read, and its result
+// presses Ctrl-C.
+func answerAppConnect(t *testing.T, w http.ResponseWriter, path string) {
+	switch filepath.Base(path) {
+	case "connect":
+		_, _ = w.Write([]byte(`{"connectionId":"0123456789abcdef0123456789abcdef","projectName":"example"}`))
+	case "next":
+		_, _ = w.Write([]byte(`{"operation":{"id":"0123456789abcdef0123456789abcdef","kind":"read","path":"a"}}`))
+	case "result":
+		_, _ = w.Write([]byte(`{"accepted":true}`))
+		process, err := os.FindProcess(os.Getpid())
+		if err == nil {
+			err = process.Signal(os.Interrupt)
+		}
+		if err != nil {
+			t.Error(err)
+		}
+	default:
+		_, _ = w.Write([]byte(`{}`))
+	}
 }
 
 // noRequest are the commands that don't call the platform.
@@ -210,6 +235,10 @@ func runEveryCommand(t *testing.T) []request {
 		requests = append(requests, request{command: current, method: r.Method, path: r.URL.Path, query: query})
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
+		if strings.HasPrefix(r.URL.Path, "/api/v1/cli/app/") {
+			answerAppConnect(t, w, r.URL.Path)
+			return
+		}
 		_, _ = w.Write([]byte(`{"data":{"titles":[],"items":[],"valid":true,"errors":[]},"message":"ok"}`))
 	}))
 	t.Cleanup(srv.Close)
@@ -242,7 +271,11 @@ func runEveryCommand(t *testing.T) []request {
 		}
 		args := strings.Fields(path)[1:]
 		if strings.Contains(leaf.Use, "<") {
-			args = append(args, "example")
+			name := "example"
+			if path == "smarter app connect" {
+				name = filepath.Join(t.TempDir(), "example")
+			}
+			args = append(args, name)
 		}
 		invocations = append(invocations, invocation{path, append(args, commandArgs(t, path)...)})
 	}
