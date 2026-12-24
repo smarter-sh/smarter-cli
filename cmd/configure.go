@@ -18,7 +18,7 @@ import (
 var (
 	accountNumberPattern = regexp.MustCompile(`^\d{4}-\d{4}-\d{4}$`)
 	apiKeyPattern        = regexp.MustCompile(`^[a-fA-F0-9]{64}$`)
-	usernamePattern      = regexp.MustCompile(`^[a-zA-Z0-9_]+$`)
+	usernamePattern      = regexp.MustCompile(`^[a-zA-Z0-9_.@+-]+$`)
 	domainPattern        = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$`)
 )
 
@@ -38,7 +38,7 @@ func validateApiKey(v string) error {
 
 func validateUsername(v string) error {
 	if !usernamePattern.MatchString(v) {
-		return fmt.Errorf("invalid username. Usernames should only contain alphanumeric characters and underscores")
+		return fmt.Errorf("invalid username. Usernames should only contain letters, digits and any of _ . @ + -")
 	}
 	return nil
 }

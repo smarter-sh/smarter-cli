@@ -37,8 +37,9 @@ func TestValidateApiKey(t *testing.T) {
 }
 
 func TestValidateUsername(t *testing.T) {
-	valid := []string{"alice", "alice_42", "ALICE"}
-	invalid := []string{"", "alice smith", "alice-smith", "alice@example.com"}
+	// Django allows the same letters, and a student's username may be an email address.
+	valid := []string{"alice", "alice_42", "ALICE", "alice-smith", "alice@example.com"}
+	invalid := []string{"", "alice smith", "alice;"}
 	for _, v := range valid {
 		if err := validateUsername(v); err != nil {
 			t.Errorf("validateUsername(%q) = %v, want nil", v, err)

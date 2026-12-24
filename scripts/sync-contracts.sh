@@ -21,9 +21,9 @@ set -euo pipefail
 SMARTER="${1:-../smarter}"
 REF="${2:-}"
 TARGET="testdata/contracts"
-SOURCE="smarter/smarter/apps/api/v1/contract/openapi.json"
+SOURCE="smarter/smarter/apps/backoffice/api/v1/contract/openapi.json"
 
-if [ ! -d "$SMARTER/smarter/smarter/apps/api/v1/contract" ]; then
+if [ ! -d "$SMARTER/smarter/smarter/apps/backoffice/api/v1/contract" ]; then
   echo "No smarter checkout at $SMARTER" >&2
   exit 1
 fi

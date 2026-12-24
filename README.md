@@ -60,6 +60,7 @@ Flags override the file, and so do the environment variables that the SDKs share
 | `delete`      | Delete a resource                                                                         |
 | `deploy`      | Deploy an LLMClient, LLMHost, LLMHostCompute, VectorStore, CustomDomain, API key or user  |
 | `undeploy`    | Undo a deployment                                                                         |
+| `app connect` | Connect a folder to a project of Smarter App Builder (`smarter app connect <folder> --project <id>`) |
 | `chat`        | Prompt an LLMClient (`smarter chat prompt --llmclient <name>`)                            |
 | `logs`        | View a resource's logs                                                                    |
 | `documents`   | List, add or remove a Vectorstore's documents (`smarter documents vectorstore <name>`)    |

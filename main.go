@@ -16,6 +16,7 @@ package main
 import (
 	"github.com/joho/godotenv"
 	"github.com/smarter-sh/smarter-cli/cmd"
+	_ "github.com/smarter-sh/smarter-cli/cmd/app"
 	_ "github.com/smarter-sh/smarter-cli/cmd/chat"
 	_ "github.com/smarter-sh/smarter-cli/cmd/delete"
 	_ "github.com/smarter-sh/smarter-cli/cmd/deploy"
