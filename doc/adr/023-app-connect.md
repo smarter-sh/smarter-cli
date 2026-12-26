@@ -19,6 +19,8 @@ This command lets a server ask a person's computer to write files and to run com
 - Whatever the rules say, the command never writes to `.git`, `.smarter`, `.claude` or `.env`, never follows a symbolic link, and never leaves the folder, which it opens as an `os.Root`. The platform may write the rules once, into a folder that has none. Rules that are committed to the repository aren't followed, because they may be somebody else's.
 - A file is written only if it is still as App Builder last read it. A file that changed on both sides is left alone on both.
 - `testdata/command-permissions.json` is a copy of the platform's cases, so that both sides decide the same about a command.
+- With `--json_lines`, a program runs the command, e.g. the Smarter extension of VS Code. It prints one JSON object per line to stdout: an `event` (`connecting`, `connected`, `unreachable`, `activity`, `notice`, `disconnected` or `failed`), a `message` for the person, the `project` and the `folder`, and the `code` of a failure. It asks nothing: for a folder that has files, it fails with the code `folder_has_files`, and the program asks and passes `--yes`. It disconnects when its input is closed, so it doesn't outlive a program that crashed.
+- A program passes the api key in `SMARTER_API_KEY`, because other programs can read a command line. The commands that App Builder runs then don't get that variable.
 
 ## Alternatives Considered
 

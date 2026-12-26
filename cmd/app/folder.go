@@ -54,6 +54,9 @@ type folder struct {
 	// skipped are the files that the platform is told to leave alone, because
 	// this computer couldn't write them.
 	skipped map[string]bool
+
+	// isKeyHidden keeps the person's api key from the commands that run here.
+	isKeyHidden bool
 }
 
 // openFolder opens a folder, and creates it if there is none.

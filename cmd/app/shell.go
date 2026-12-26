@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -54,6 +55,19 @@ func (o *limitedOutput) String() string {
 	return strings.ReplaceAll(strings.ToValidUTF8(text, "?"), "\x00", "")
 }
 
+// environment returns the variables that a command of App Builder's gets. A
+// program passes the person's api key to this command in a variable, and it is
+// left out, so that no command can read it.
+func (f *folder) environment() []string {
+	variables := os.Environ()
+	if !f.isKeyHidden {
+		return variables
+	}
+	return slices.DeleteFunc(variables, func(variable string) bool {
+		return strings.HasPrefix(strings.ToUpper(variable), "SMARTER_API_KEY=")
+	})
+}
+
 // run runs a command line in the folder with bash, and stops it, with all that
 // it started, when its time is over or the context ends.
 func (f *folder) run(parent context.Context, line string, timeout time.Duration) operationResult {
@@ -66,7 +80,7 @@ func (f *folder) run(parent context.Context, line string, timeout time.Duration)
 	command := exec.CommandContext(ctx, shell, "-c", line) //nolint:gosec // G204: the person or their rules allowed it
 	command.Dir = f.path
 	// a command that asks for a password would wait forever.
-	command.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_EDITOR=true")
+	command.Env = append(f.environment(), "GIT_TERMINAL_PROMPT=0", "GIT_EDITOR=true")
 	output := &limitedOutput{}
 	command.Stdout = output
 	command.Stderr = output

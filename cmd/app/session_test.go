@@ -217,7 +217,7 @@ func start(t *testing.T, p *platform, f *folder) (*screen, func() error) {
 	output := &screen{}
 	ctx, cancel := context.WithCancel(context.Background())
 	ended := make(chan error, 1)
-	go func() { ended <- connect(ctx, f.path, "abc", true, strings.NewReader(""), output) }()
+	go func() { ended <- connect(ctx, f.path, "abc", true, strings.NewReader(""), &reporter{output: output}) }()
 	stop := func() error {
 		cancel()
 		select {
@@ -308,7 +308,7 @@ func TestAnAppFromBeginningToEnd(t *testing.T) {
 	if known, exists, _ := f.readMarker(); !exists || known.ProjectID != "abc" {
 		t.Errorf("marker %+v", known)
 	}
-	err := connect(context.Background(), f.path, "other", false, strings.NewReader(""), io.Discard)
+	err := connect(context.Background(), f.path, "other", false, strings.NewReader(""), &reporter{output: io.Discard})
 	if err == nil || !strings.Contains(err.Error(), "belongs to another") {
 		t.Errorf("another project: %v", err)
 	}
@@ -388,7 +388,7 @@ func TestReconnectingFails(t *testing.T) {
 	p := newPlatform(t, nil)
 	p.refusals["connect"] = []string{"outage", "not_found"}
 	faster(t)
-	current := newSession(newFolder(t), "abc", io.Discard)
+	current := newSession(newFolder(t), "abc", &reporter{output: io.Discard})
 	expired := &cmd.APIError{Status: http.StatusConflict, Code: codeExpired}
 	if err := current.recover(context.Background(), "x", expired); err != nil {
 		t.Errorf("an outage ends the session: %v", err)
@@ -401,7 +401,7 @@ func TestReconnectingFails(t *testing.T) {
 func TestRulesThatAreNotFollowed(t *testing.T) {
 	output := &screen{}
 	f := newFolder(t)
-	current := newSession(f, "abc", output)
+	current := newSession(f, "abc", &reporter{output: output})
 	put(t, f, permissionsPath, "{")
 	current.rules()
 	put(t, f, permissionsPath, `{"permissions":{"allow":["Bash"]}}`)
@@ -423,7 +423,7 @@ func TestReasonsNotToConnect(t *testing.T) {
 	p := newPlatform(t, map[string]string{})
 	f := newFolder(t)
 	try := func(projectID, reply string) string {
-		if err := connect(context.Background(), f.path, projectID, false, strings.NewReader(reply), io.Discard); err != nil {
+		if err := connect(context.Background(), f.path, projectID, false, strings.NewReader(reply), &reporter{output: io.Discard}); err != nil {
 			return err.Error()
 		}
 		return ""
@@ -454,14 +454,14 @@ func TestReasonsNotToConnect(t *testing.T) {
 	if got := try("abc", ""); !strings.Contains(got, "--timeout") {
 		t.Errorf("a short timeout: %s", got)
 	}
-	if err := connect(context.Background(), string(filepath.Separator), "abc", false, nil, io.Discard); err == nil {
+	if err := connect(context.Background(), string(filepath.Separator), "abc", false, nil, &reporter{output: io.Discard}); err == nil {
 		t.Error("a short timeout is refused first")
 	}
 }
 
 func TestOnlyWhatFitsIsSent(t *testing.T) {
 	f := newFolder(t)
-	current := newSession(f, "abc", io.Discard)
+	current := newSession(f, "abc", &reporter{output: io.Discard})
 	send := []string{"none.md"}
 	for i := range maximumSentFiles + 5 {
 		name := strings.Repeat("a", i+1)
