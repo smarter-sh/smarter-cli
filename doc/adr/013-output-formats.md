@@ -20,6 +20,8 @@ People read lists as tables; scripts and `kubectl`-style workflows read manifest
 
 `manifest` and `json-schema` print only the response's `data` (`cmd.DataOutput`), as yaml and json by default, so that their output is a file to save: an example manifest to edit and apply, or a schema for an editor. `validate` prints `manifest is valid.`, or each error with its path to stderr, and the response itself only when `-o` is given.
 
+`app connect` runs until it is stopped, so none of these formats fits it. With `--json_lines` it prints one JSON object per line, as things happen ([ADR-023](023-app-connect.md)).
+
 The cli **doesn't model responses**: it decodes them into `map[string]interface{}` only to reformat them, so a new field on the platform appears in the output without a cli change.
 
 ## Alternatives Considered

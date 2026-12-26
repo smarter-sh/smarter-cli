@@ -10,15 +10,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
@@ -42,7 +39,7 @@ const maximumRounds = 200
 type session struct {
 	folder    *folder
 	projectID string
-	output    io.Writer // what the person reads
+	told      *reporter
 	pace      pace
 
 	// files is held while files are compared or changed, so that the platform is
@@ -52,26 +49,15 @@ type session struct {
 	mutex        sync.Mutex // guards what follows
 	connectionID string
 	warned       map[string]bool
+	isAway       bool // the platform can't be reached
 
 	unseen          map[string]int // how often a file wasn't as the comparison said
 	lastSync        time.Time
 	lastFingerprint string
 }
 
-func newSession(opened *folder, projectID string, output io.Writer) *session {
-	return &session{folder: opened, projectID: projectID, output: output, pace: normalPace, warned: map[string]bool{}, unseen: map[string]int{}}
-}
-
-// say tells the person something. What the platform sent may be in it, so
-// anything that could steer the terminal is left out.
-func (s *session) say(format string, values ...any) {
-	line := strings.Map(func(letter rune) rune {
-		if unicode.IsControl(letter) || unicode.Is(unicode.Cf, letter) {
-			return ' '
-		}
-		return letter
-	}, fmt.Sprintf(format, values...))
-	_, _ = fmt.Fprintln(s.output, line)
+func newSession(opened *folder, projectID string, told *reporter) *session {
+	return &session{folder: opened, projectID: projectID, told: told, pace: normalPace, warned: map[string]bool{}, unseen: map[string]int{}}
 }
 
 // warn tells the person something once.
@@ -82,7 +68,7 @@ func (s *session) warn(format string, values ...any) {
 	s.warned[text] = true
 	s.mutex.Unlock()
 	if !isKnown {
-		s.say("%s", text)
+		s.told.say(eventNotice, "%s", text)
 	}
 }
 
@@ -244,9 +230,9 @@ func (s *session) receive(name string, content *string, expected string) {
 	switch result.Status {
 	case statusDone:
 		if content == nil {
-			s.say("Deleted %s", name)
+			s.told.say(eventActivity, "Deleted %s", name)
 		} else {
-			s.say("Wrote %s", name)
+			s.told.say(eventActivity, "Wrote %s", name)
 		}
 	case statusChanged:
 		// it changed a moment ago, and the next comparison sees it. If that
@@ -359,7 +345,7 @@ func (s *session) readFile(name string) operationResult {
 func (s *session) runCommand(ctx context.Context, asked operation) operationResult {
 	switch s.rules().decideCommand(asked.Command) {
 	case deny:
-		s.say("Denied by your rules: %s", asked.Command)
+		s.told.say(eventActivity, "Denied by your rules: %s", asked.Command)
 		return operationResult{Status: statusDenied, Message: "the rules in " + permissionsPath + " deny it"}
 	case ask:
 		if !asked.IsApproved {
@@ -373,10 +359,10 @@ func (s *session) runCommand(ctx context.Context, asked operation) operationResu
 		if err != nil {
 			s.warn("The rule couldn't be added to %s: %v", permissionsPath, err)
 		} else {
-			s.say("Added to your rules: Bash(%s)", asked.Command)
+			s.told.say(eventActivity, "Added to your rules: Bash(%s)", asked.Command)
 		}
 	}
-	s.say("Running: %s", asked.Command)
+	s.told.say(eventActivity, "Running: %s", asked.Command)
 	return s.folder.run(ctx, asked.Command, time.Duration(asked.TimeoutSeconds)*time.Second)
 }
 
@@ -399,7 +385,7 @@ func (s *session) do(ctx context.Context, asked operation) operationResult {
 		}
 		result := s.change(asked.Path, content, asked.ExpectedDigest, false, asked.IsApproved)
 		if result.Status == statusDone {
-			s.say("%s %s", verb, asked.Path)
+			s.told.say(eventActivity, "%s %s", verb, asked.Path)
 		}
 		return result
 	}
@@ -416,6 +402,16 @@ func wait(ctx context.Context, delay time.Duration) bool {
 	}
 }
 
+// setReachable records whether the platform can be reached, and reports whether
+// that is a change.
+func (s *session) setReachable(isReachable bool) bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	hasChanged := s.isAway == isReachable
+	s.isAway = !isReachable
+	return hasChanged
+}
+
 // recover decides what a failed request means: nil to go on, or the error with
 // which the session ends.
 func (s *session) recover(ctx context.Context, folderID string, err error) error {
@@ -425,13 +421,14 @@ func (s *session) recover(ctx context.Context, folderID string, err error) error
 			// the computer slept, or was offline for a while.
 			_, err := s.connect(folderID)
 			if err == nil {
-				s.say("Connected again.")
+				s.setReachable(true)
+				s.told.say(eventConnected, "Connected again.")
 				return nil
 			}
 			return s.recoverFromOutage(ctx, err)
 		}
 		if refusal.Status >= http.StatusBadRequest && refusal.Status < http.StatusInternalServerError {
-			return errors.New(refusal.Message)
+			return &endedError{refusal}
 		}
 	}
 	return s.recoverFromOutage(ctx, err)
@@ -440,9 +437,11 @@ func (s *session) recover(ctx context.Context, folderID string, err error) error
 func (s *session) recoverFromOutage(ctx context.Context, err error) error {
 	var refusal *cmd.APIError
 	if errors.As(err, &refusal) && refusal.Status < http.StatusInternalServerError {
-		return errors.New(refusal.Message)
+		return &endedError{refusal}
 	}
-	s.warn("Smarter can't be reached now. Trying again until it can: your files are safe here.")
+	if s.setReachable(false) {
+		s.told.say(eventUnreachable, "Smarter can't be reached now. Trying again until it can: your files are safe here.")
+	}
 	wait(ctx, s.pace.retry)
 	return nil
 }
@@ -498,6 +497,9 @@ func (s *session) answer(ctx context.Context, folderID string) error {
 			}
 			continue
 		}
+		if s.setReachable(true) {
+			s.told.say(eventConnected, "Connected again.")
+		}
 		if next.Operation == nil || ctx.Err() != nil {
 			continue
 		}
@@ -505,7 +507,7 @@ func (s *session) answer(ctx context.Context, folderID string) error {
 		request.Result = s.do(ctx, *next.Operation)
 		var accepted struct{}
 		if err := post("result", request, &accepted); err != nil {
-			s.say("App Builder couldn't be told what became of it. It will look at the folder.")
+			s.told.say(eventNotice, "App Builder couldn't be told what became of it. It will look at the folder.")
 		}
 	}
 	return nil
