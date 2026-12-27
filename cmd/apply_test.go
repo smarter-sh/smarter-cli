@@ -139,7 +139,7 @@ func TestApplyCommandNonDryRunMessage(t *testing.T) {
 // it's the only place where the token of a new API key is ever shown.
 func TestApplyPrintsThePlatformsMessage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "manifest.yaml")
-	if err := os.WriteFile(path, []byte("kind: SmarterAuthToken\n"), 0644); err != nil {
+	if err := os.WriteFile(path, []byte("kind: AuthToken\n"), 0644); err != nil {
 		t.Fatalf("WriteFile() error = %v", err)
 	}
 	newMockAPIServer(t, func(w http.ResponseWriter, r *http.Request) {

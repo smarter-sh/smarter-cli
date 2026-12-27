@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"errors"
+	"io"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -216,5 +218,50 @@ func TestRegisterResourceCmdReadsItsOwnFlags(t *testing.T) {
 	want := map[string]string{"name": "my-widget", "shared_flag": "x"}
 	if !reflect.DeepEqual(fr.calledKwargs, want) {
 		t.Errorf("kwargs = %v, want %v", fr.calledKwargs, want)
+	}
+}
+
+// TestRegisterResourceCmdDeprecated checks that a deprecated command still
+// sends its request, warns on stderr alone, and isn't listed in the help.
+func TestRegisterResourceCmdDeprecated(t *testing.T) {
+	parent := &cobra.Command{Use: "parent"}
+	fr := &fakeRequest{response: []byte(`{}`)}
+	spec := ResourceSpec{Use: "widget", APIKind: "Widget", Deprecated: "use gadget instead."}
+	leaf := RegisterResourceCmd(parent, spec, fr.Request, func(b []byte) {}, func(err error) { t.Fatalf("onErr: %v", err) })
+
+	// cobra writes the message to os.Stderr itself, so the test reads it through a pipe.
+	oldStderr := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("os.Pipe() error = %v", err)
+	}
+	os.Stderr = w
+	t.Cleanup(func() { os.Stderr = oldStderr })
+
+	parent.SetArgs([]string{"widget"})
+	out := captureStdout(t, func() {
+		if err := parent.Execute(); err != nil {
+			t.Fatalf("Execute() error = %v", err)
+		}
+	})
+	if err := w.Close(); err != nil {
+		t.Fatalf("w.Close() error = %v", err)
+	}
+	stderr, err := io.ReadAll(r)
+	if err != nil {
+		t.Fatalf("io.ReadAll() error = %v", err)
+	}
+
+	if fr.calledKind != "Widget" {
+		t.Errorf("request called with kind=%q, want Widget", fr.calledKind)
+	}
+	if !strings.Contains(string(stderr), "use gadget instead.") {
+		t.Errorf("stderr = %q, want the deprecation message", string(stderr))
+	}
+	if out != "" {
+		t.Errorf("stdout = %q, want it empty, because scripts read manifests from it", out)
+	}
+	if leaf.IsAvailableCommand() {
+		t.Error("the deprecated command is listed in the help")
 	}
 }

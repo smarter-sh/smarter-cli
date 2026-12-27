@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package describe
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -32,8 +34,9 @@ This will generate an example manifest for an account and write it to my-plugin.
 	smarter describe plugin <name> > my-plugin.yaml
 
 This will retrieve the manifest for a plugin named <name> and write it to my-plugin.yaml in the current working directory.`,
-		APIKind: "plugin",
-		NameArg: cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
+		APIKind:    "plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugin"),
+		NameArg:    cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
 	},
 	{
 		Use:   "user <username>",

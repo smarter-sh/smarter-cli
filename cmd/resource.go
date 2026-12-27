@@ -83,6 +83,9 @@ type ResourceSpec struct {
 	APIKind string // the "kind" path segment sent to the Smarter API
 	NameArg NameArgSpec
 	Flags   []FlagSpec
+	// Deprecated, when set, keeps the command working for old scripts but leaves it out of the help,
+	// and prints this message on stderr when it runs.
+	Deprecated string
 }
 
 // RequestFunc issues the verb-specific API request for a resource kind.
@@ -121,9 +124,10 @@ func validateChoices(name, value string, choices []string) error {
 // request(spec.APIKind, kwargs), and dispatches the result to output or onErr.
 func RegisterResourceCmd(parent *cobra.Command, spec ResourceSpec, request RequestFunc, output OutputFunc, onErr ErrFunc) *cobra.Command {
 	leaf := &cobra.Command{
-		Use:   spec.Use,
-		Short: spec.Short,
-		Long:  spec.Long,
+		Use:        spec.Use,
+		Short:      spec.Short,
+		Long:       spec.Long,
+		Deprecated: spec.Deprecated,
 		Run: func(c *cobra.Command, args []string) {
 			// Every kind's leaf binds the same viper keys (e.g. "name"), and
 			// the last binding wins, so the running leaf binds its own flags

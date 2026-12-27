@@ -77,16 +77,43 @@ type openAPIDocument struct {
 		} `json:"parameters"`
 	} `json:"paths"`
 	Components struct {
-		Schemas struct {
-			SAMKind struct {
-				Enum []string `json:"enum"`
-			} `json:"SAMKind"`
-		} `json:"schemas"`
+		Schemas map[string]json.RawMessage `json:"schemas"`
 	} `json:"components"`
 }
 
-// loadOpenAPI returns the document's /cli/ operations, and its SAMKinds.
-func loadOpenAPI(t *testing.T) ([]operation, []string) {
+// manifestSchema is the part of a manifest's schema that tells its kind, and
+// whether the kind is deprecated.
+type manifestSchema struct {
+	Deprecated bool `json:"deprecated"`
+	Properties struct {
+		Kind struct {
+			Const string `json:"const"`
+		} `json:"kind"`
+	} `json:"properties"`
+}
+
+// deprecatedKinds returns the deprecated SAMKinds, in lower case. Each is the
+// old name of a kind that has commands of its own.
+func deprecatedKinds(t *testing.T, schemas map[string]json.RawMessage) map[string]bool {
+	t.Helper()
+	deprecated := map[string]bool{}
+	for name, body := range schemas {
+		var schema manifestSchema
+		if !strings.HasPrefix(name, "SAM") {
+			continue
+		}
+		if err := json.Unmarshal(body, &schema); err != nil {
+			t.Fatalf("parsing the schema %s: %v", name, err)
+		}
+		if schema.Deprecated && schema.Properties.Kind.Const != "" {
+			deprecated[strings.ToLower(schema.Properties.Kind.Const)] = true
+		}
+	}
+	return deprecated
+}
+
+// loadOpenAPI returns the document's /cli/ operations, its SAMKinds, and which of them are deprecated.
+func loadOpenAPI(t *testing.T) ([]operation, []string, map[string]bool) {
 	t.Helper()
 	body, err := os.ReadFile(filepath.Join("testdata", "contracts", "openapi.json"))
 	if err != nil {
@@ -120,10 +147,16 @@ func loadOpenAPI(t *testing.T) ([]operation, []string) {
 			operations = append(operations, operation{id: op.OperationID, method: strings.ToUpper(method), template: template, pattern: pattern, query: query})
 		}
 	}
-	if len(operations) == 0 || len(document.Components.Schemas.SAMKind.Enum) == 0 {
+	var samKind struct {
+		Enum []string `json:"enum"`
+	}
+	if err := json.Unmarshal(document.Components.Schemas["SAMKind"], &samKind); err != nil {
+		t.Fatalf("parsing the SAMKind enum: %v", err)
+	}
+	if len(operations) == 0 || len(samKind.Enum) == 0 {
 		t.Fatal("the pinned OpenAPI document has no /cli/ operations or no SAMKind enum")
 	}
-	return operations, document.Components.Schemas.SAMKind.Enum
+	return operations, samKind.Enum, deprecatedKinds(t, document.Components.Schemas)
 }
 
 // request is one request that a command sent to the mock platform.
@@ -344,7 +377,7 @@ func kindOf(op *operation, path string) (string, string, bool) {
 }
 
 // kindVerbs are the verbs that every SAMKind has a command for, apart from
-// kindExceptions.
+// kindExceptions and the deprecated kinds.
 var kindVerbs = []string{"get", "describe", "delete", "logs", "example-manifest", "json-schema"}
 
 // kindExceptions are the verbs that a kind deliberately has no command for.
@@ -354,7 +387,7 @@ var kindExceptions = map[string][]string{
 }
 
 func TestCommandsMatchTheOpenAPIDocument(t *testing.T) {
-	operations, samKinds := loadOpenAPI(t)
+	operations, samKinds, deprecated := loadOpenAPI(t)
 	requests := runEveryCommand(t)
 
 	called := map[string]bool{}
@@ -400,6 +433,9 @@ func TestCommandsMatchTheOpenAPIDocument(t *testing.T) {
 
 	for _, kind := range samKinds {
 		lower := strings.ToLower(kind)
+		if deprecated[lower] {
+			continue
+		}
 		for _, verb := range kindVerbs {
 			exempt := false
 			for _, e := range kindExceptions[lower] {

@@ -136,6 +136,12 @@ OpenAPI document's `SAMKind` enum, and the contract test fails with
    `go run . manifest <kind> --help`.
 4. Mention the kind in `README.md` and the docs page if they list kinds.
 
+When the platform **renames** a kind, both names are in the enum, and the old
+one's schema is `deprecated`, so the contract test asks for no command for it.
+Give the new kind its line in `ResourceKinds`. If the old command had another
+name, keep it in `legacySpecs` with `Deprecated` set, as `plugin` is: see
+`doc/adr/005-resource-kind-registry.md`.
+
 ## Adding a verb or a flag
 
 - **A verb with kinds**: a new `cmd/<verb>/` package copying `cmd/jsonschema/`
