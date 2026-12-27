@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 
 
+# [0.7.0](https://github.com/smarter-sh/smarter-cli/compare/v0.6.0...v0.7.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **apply:** print the platform's message ([#80](https://github.com/smarter-sh/smarter-cli/issues/80)) ([f7f1f61](https://github.com/smarter-sh/smarter-cli/commit/f7f1f6141c395dbff5e829294388fa62838f83b8)), closes [#64](https://github.com/smarter-sh/smarter-cli/issues/64)
+
+
+### Features
+
+* **app:** let a program run app connect, with --json_lines ([#79](https://github.com/smarter-sh/smarter-cli/issues/79)) ([f5c3210](https://github.com/smarter-sh/smarter-cli/commit/f5c3210b4dd66c7467ec31421e89ccdf06f948a3)), closes [#64](https://github.com/smarter-sh/smarter-cli/issues/64)
+* **app:** release app connect ([#78](https://github.com/smarter-sh/smarter-cli/issues/78)) ([82b6279](https://github.com/smarter-sh/smarter-cli/commit/82b62795ef0161e1292d1b9048de3baa0ea60727)), closes [#64](https://github.com/smarter-sh/smarter-cli/issues/64)
+
 # [0.6.0](https://github.com/smarter-sh/smarter-cli/compare/v0.5.1...v0.6.0) (2026-11-23)
 
 
