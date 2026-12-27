@@ -76,7 +76,7 @@ cli api, `/api/v1/cli/`, whose brokers do the work (`doc/adr/001-scope.md`,
 | `scripts/sync-contracts.sh`               | Copies it from `../smarter` (`make contracts [SMARTER_REF=<tag>]`)                |
 | `scripts/bump_version.sh`                 | Release-time version stamping (semantic-release runs it)                          |
 | `debian/`, `chocolatey/`, `Dockerfile`    | Packaging for the apt PPA, Chocolatey and Docker Hub                              |
-| `.github/workflows/`                      | `test.yml`, semantic-release on `main`, the manual build-release workflow         |
+| `.github/workflows/`                      | `test.yml`, semantic-release on `main`, which starts build-release                |
 | `doc/adr/`                                | The cli's architecture decision records                                           |
 | `skills/`                                 | These skills                                                                      |
 

@@ -158,9 +158,9 @@ Package versions for Go lang, NPM and GitHub Actions are monitored by [Dependabo
 
 ### Release
 
-A new version is cut automatically by semantic-release when commits land on `main` (see CI/CD above). To publish a
-release manually, run the `Build-Release` GitHub Action from the Actions tab. Its inputs choose the channels to
-publish to, so a channel that failed can be published again on its own.
+A new version is cut automatically by semantic-release when commits land on `main` (see CI/CD above), and the
+`Build-Release` GitHub Action then publishes it to every channel. To publish a channel that failed again, run
+`Build-Release` from the Actions tab. Its inputs choose the channels to publish to.
 
 ### Cobra
 

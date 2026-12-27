@@ -22,8 +22,8 @@ first.
    `chore(release): <version> [skip ci]`; tags `v<version>`; creates the
    GitHub release; and pushes `main` to `v<major>`. `alpha` and `beta` make
    prereleases.
-4. A maintainer then runs `Build-Release` (`build-release.yml`) **by hand**.
-   Its jobs run in order, because the later ones download the GitHub release's
+4. `pushMain.yml` then starts `Build-Release` (`build-release.yml`) on
+   `main`, with every channel on. Its jobs run in order, because the later ones download the GitHub release's
    binaries:
    - `windows`, then `mac_linux`: Windows, macOS and Linux binaries,
      `smarter-<os>-<version>`, uploaded to the GitHub release (`windows`
@@ -34,7 +34,7 @@ first.
      `debian/rules` downloads the Linux binary; `chocolatey`; `dockerhub`.
 
    A boolean input per channel (`github`, `ubuntu_apt`, `chocolatey`,
-   `dockerhub`) lets a failed channel be published again on its own; the
+   `dockerhub`) lets a maintainer publish a failed channel again by hand; the
    downstream jobs use `!failure() && !cancelled()` so they still run when the
    `github` jobs are skipped.
 
@@ -55,7 +55,9 @@ Give the user the command instead, when they ask how to release.
 
 ## What you can do and verify locally
 
-- **Why wasn't it released?** Check the commit types since the last tag:
+- **Why wasn't it released?** Pull requests to `main` must be merged with a
+  merge commit, so that semantic-release reads each commit: a squash keeps only
+  the pull request's title. Then check the commit types since the last tag:
   `git log --format='%s' $(git describe --tags --abbrev=0)..origin/main`. Only
   `feat`, `fix` and breaking changes release.
 - **A versioned build**, as the workflows make it:
