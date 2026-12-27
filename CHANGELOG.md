@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 
 
 
+# [0.8.0](https://github.com/smarter-sh/smarter-cli/compare/v0.7.0...v0.8.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **apply:** print the platform's message ([faf8db8](https://github.com/smarter-sh/smarter-cli/commit/faf8db8e53965f79fd77e136edc43eab81bcac4d))
+
+
+### Features
+
+* **app:** add app connect, which connects a folder to App Builder ([f3e5627](https://github.com/smarter-sh/smarter-cli/commit/f3e5627b38e735d5f91443e73c6af358c0ef4fd0))
+* **app:** let a program run app connect, with --json_lines ([a4057eb](https://github.com/smarter-sh/smarter-cli/commit/a4057eb141645fcc1715b18766a6d141585b630b))
+* **kinds:** add staticplugin, database and filestore commands ([03abfc8](https://github.com/smarter-sh/smarter-cli/commit/03abfc8e61f9e87409eb156de23fe072594f7306))
+
 # [0.7.0](https://github.com/smarter-sh/smarter-cli/compare/v0.6.0...v0.7.0) (2026-12-27)
 
 
