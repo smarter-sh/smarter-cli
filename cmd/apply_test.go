@@ -135,6 +135,34 @@ func TestApplyCommandNonDryRunMessage(t *testing.T) {
 	}
 }
 
+// TestApplyPrintsThePlatformsMessage checks that the message is printed, because
+// it's the only place where the token of a new API key is ever shown.
+func TestApplyPrintsThePlatformsMessage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "manifest.yaml")
+	if err := os.WriteFile(path, []byte("kind: SmarterAuthToken\n"), 0644); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	newMockAPIServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"message":"applied successfully. Copy its token now: abc123"}`))
+	})
+	withViperValue(t, "filename", path)
+	withViperValue(t, "dry_run", false)
+
+	out := captureStdout(t, func() {
+		applyCmd.Run(applyCmd, []string{})
+	})
+
+	if !strings.Contains(out, "Copy its token now: abc123") || !strings.Contains(out, "manifest applied.") {
+		t.Errorf("output = %q, want the platform's message", out)
+	}
+}
+
+func TestApplyMessageWithoutJson(t *testing.T) {
+	if got := applyMessage([]byte("not json")); got != "" {
+		t.Errorf("applyMessage() = %q, want an empty string", got)
+	}
+}
+
 func TestApplyRegisteredOnRootCmd(t *testing.T) {
 	found := false
 	for _, c := range RootCmd.Commands() {

@@ -5,6 +5,7 @@ Website: https://lawrencemcdaniel.com>
 package cmd
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -29,6 +30,19 @@ func readManifest(filename string) (string, error) {
 		return "", fmt.Errorf("failed reading manifest file: %w", err)
 	}
 	return string(byteValue), nil
+}
+
+// applyMessage returns the platform's message about an applied manifest, or an
+// empty string if the response has none. For a new API key, the message has the
+// key's token, which the platform shows only this once.
+func applyMessage(bodyJson []byte) string {
+	var response struct {
+		Message string `json:"message"`
+	}
+	if err := json.Unmarshal(bodyJson, &response); err != nil {
+		return ""
+	}
+	return response.Message
 }
 
 var applyCmd = &cobra.Command{
@@ -65,9 +79,13 @@ instead, as smarter validate does, and changes nothing.`,
 		}
 
 		// this request goes to /api/v1/cli/apply/
-		if _, err := APIRequest("apply", map[string]string{}, fileContents); err != nil {
+		bodyJson, err := APIRequest("apply", map[string]string{}, fileContents)
+		if err != nil {
 			ErrorOutput(err)
 			return
+		}
+		if message := applyMessage(bodyJson); message != "" {
+			fmt.Println(message)
 		}
 		fmt.Println("manifest applied.")
 	},
