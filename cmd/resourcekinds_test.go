@@ -42,3 +42,14 @@ func TestResourceKindsDeployableSubset(t *testing.T) {
 		}
 	}
 }
+
+// TestRenamedKinds pins the kinds that the platform renamed: apikey kept its
+// command and sends the new kind, and staticplugin replaces plugin.
+func TestRenamedKinds(t *testing.T) {
+	for singular, apiKind := range map[string]string{"apikey": "AuthToken", "staticplugin": "StaticPlugin"} {
+		k, ok := ByUse(ResourceKinds, singular)
+		if !ok || k.APIKind != apiKind {
+			t.Errorf("%s sends the kind %q, want %q", singular, k.APIKind, apiKind)
+		}
+	}
+}

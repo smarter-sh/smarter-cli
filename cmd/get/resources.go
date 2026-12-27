@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package get
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -31,8 +33,9 @@ smarter get plugins [flags]
 
 The Smarter API will return a list of Plugins in the specified format,
 or a manifest for a specific Plugin.`,
-		APIKind: "Plugin",
-		NameArg: cmd.NameArgSpec{Mode: cmd.NameArgFlag, Kwarg: "name", Shorthand: "n", Usage: "Name of the plugin"},
+		APIKind:    "Plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugins"),
+		NameArg:    cmd.NameArgSpec{Mode: cmd.NameArgFlag, Kwarg: "name", Shorthand: "n", Usage: "Name of the plugin"},
 		Flags: []cmd.FlagSpec{
 			{Name: "class", Shorthand: "c", Kind: cmd.FlagString, Usage: "Plugin class: static, sql, api", Deprecated: "the Smarter API ignores it; use the kind's own command, e.g. get sqlplugins or get apiplugins"},
 		},

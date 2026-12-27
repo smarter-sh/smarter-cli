@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package logs
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -22,8 +24,9 @@ var legacySpecs = []cmd.ResourceSpec{
 smarter logs plugin <name>
 
 The Smarter API will return the logs for the Plugin with the specified name.`,
-		APIKind: "Plugin",
-		NameArg: cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
+		APIKind:    "Plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugin"),
+		NameArg:    cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
 	},
 }
 

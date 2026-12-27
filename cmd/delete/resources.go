@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package delete
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -23,8 +25,9 @@ smarter delete plugin <name>
 
 The Smarter API will permanently delete the Plugin with the specified name,
 and disassociate it from any ChatBots.`,
-		APIKind: "plugin",
-		NameArg: cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
+		APIKind:    "plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugin"),
+		NameArg:    cmd.NameArgSpec{Mode: cmd.NameArgPositional, Kwarg: "name"},
 	},
 	{
 		Use:   "user <username>",

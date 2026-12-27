@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package jsonschema
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -18,10 +20,11 @@ var legacySpecs = []cmd.ResourceSpec{
 		APIKind: "Account",
 	},
 	{
-		Use:     "plugin",
-		Short:   "Retrieve the JSON Schema of a Plugin manifest",
-		Long:    "Retrieves the JSON Schema of a Plugin manifest:\n\n\tsmarter json-schema plugin > plugin.schema.json",
-		APIKind: "Plugin",
+		Use:        "plugin",
+		Short:      "Retrieve the JSON Schema of a Plugin manifest",
+		Long:       "Retrieves the JSON Schema of a Plugin manifest:\n\n\tsmarter json-schema plugin > plugin.schema.json",
+		APIKind:    "Plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugin"),
 	},
 	{
 		Use:     "user",

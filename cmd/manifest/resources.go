@@ -5,6 +5,8 @@ Website: https://lawrencemcdaniel.com>
 package manifest
 
 import (
+	"fmt"
+
 	"github.com/smarter-sh/smarter-cli/cmd"
 )
 
@@ -32,7 +34,8 @@ This will generate an example manifest for an Account and write it to my-plugin.
 	smarter manifest plugin [flags] > my-plugin.yaml
 
 This will generate an example manifest for a plugin and write it to my-plugin.yaml in the current working directory.`,
-		APIKind: "plugin",
+		APIKind:    "plugin",
+		Deprecated: fmt.Sprintf(cmd.PluginDeprecated, "staticplugin"),
 	},
 	{
 		Use:   "user [flags]",
