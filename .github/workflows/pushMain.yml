@@ -1,6 +1,8 @@
 ---
 #---------------------------------------------------------
 # - Create a semantic release
+# - After a release, start Build-Release (build-release.yml), which publishes
+#   it to every distribution channel
 # - After a release, merge main into alpha and beta, so that the next pull
 #   request from alpha starts from the release commit (CHANGELOG.md and the
 #   version files) instead of conflicting with it
@@ -74,6 +76,24 @@ jobs:
         if: steps.semantic.outputs.new_release_published == 'true'
         run: "git push https://x-access-token:${{ secrets.PAT }}@github.com/${GITHUB_REPOSITORY}.git HEAD:refs/heads/v${{steps.semantic.outputs.new_release_major_version}}"
         shell: bash
+
+  # Starts Build-Release on main, whose newest commit is now the release commit,
+  # with the released version in its VERSION file. Every input keeps its
+  # default, so the release goes to every channel. GitHub lets GITHUB_TOKEN
+  # start a workflow_dispatch run, with the permission actions: write.
+  build-release:
+    needs: semantic-release
+    if: needs.semantic-release.outputs.new_release_published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start Build-Release
+        run: gh workflow run build-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   # After the release, not before: the release commit is what alpha and beta
   # must have, or the next pull request from alpha conflicts with it.

@@ -7,8 +7,9 @@
 #   Chocolatey        https://community.chocolatey.org/packages/smarter
 #   Docker Hub        https://hub.docker.com/r/mcdaniel0073/smarter-cli
 #
-# Run by hand (workflow_dispatch) after semantic-release has tagged the
-# version in the VERSION file. The jobs run in this order:
+# pushMain.yml starts it (workflow_dispatch) after each release that
+# semantic-release makes, with every channel on. Run it by hand to publish a
+# failed channel again. The jobs run in this order:
 #
 #   build -> windows -> mac_linux -> homebrew
 #                                 -> ubuntu_apt
